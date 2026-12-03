@@ -18,7 +18,7 @@ AIHA_CLAIM_TOKEN='클레임토큰'
 AIHA_FRAMEWORK_CERT_PIN='true'
 AIHA_FRAMEWORK_CERT_SHA256='프레임워크_인증서_SHA256_64자리'
 
-# 레스큐에서 에이전트를 실행하는 /autorun/autorun2 는 이미지(sysres.tar)에 들어 있다(sh/autorun2).
+# 레스큐에서 에이전트를 실행하는 /autorun/autorun2 는 이미지(sysres.tar)에 들어 있다(rescue/autorun2).
 # 여기서는 인스턴스마다 다른 것 — 에이전트와 recovery.env — 만 /autorun/aiha 에 설치한다.
 # sysres.tar 를 푼 **뒤에** 설치한다: tar 는 같은 이름의 파일을 덮어쓴다.
 # 레스큐로 부팅하면 copytoram 이 이 디렉터리를 램으로 올리고, SystemRescue 가 autorun0..9 를
@@ -90,7 +90,7 @@ bash "$work/setup-sysres.sh"
 
 # 이미지에 autorun2 가 없으면 레스큐로 부팅해도 아무것도 실행되지 않는다. 재부팅 전에 멈춘다.
 # (grub 1회 부팅은 이미 설정됐으므로, 그대로 재부팅하면 할 일 없는 레스큐로 한 번 부팅한다.)
-[[ -f $AUTORUN_DIR/autorun2 ]] || die "sysres.tar has no autorun/autorun2 (see sh/autorun2); not rebooting."
+[[ -f $AUTORUN_DIR/autorun2 ]] || die "sysres.tar has no autorun/autorun2 (see rescue/autorun2); not rebooting."
 
 # sysres.tar 해제 뒤에 설치해 이미지의 같은 이름 파일을 덮어쓴다.
 install -d -m 0755 "$AUTORUN_DIR"

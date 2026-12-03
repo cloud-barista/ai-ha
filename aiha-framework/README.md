@@ -32,7 +32,7 @@ for everything else.
 | Management API: systems, agents, registration tokens, inventory, backups, jobs, restores, repositories | ✅ implemented |
 | Management API: HA groups, incidents and their history, inventory refresh, backup targets, backup deletion, restore cancel, repository check | 🔌 routes answer 501 |
 | Boot verification of a restored system | 🔌 route answers 501; a person checks the boot |
-| Creating the restore target instance through the AI-MCMP infrastructure frameworks (AI-Infra, AI-Conn) | ❌ not yet — created by hand with [sh/aiha-init.sh](../sh/aiha-init.sh) |
+| Creating the restore target instance through the AI-MCMP infrastructure frameworks (AI-Infra, AI-Conn) | ❌ not yet — created by hand with [rescue/aiha-init.sh](../rescue/aiha-init.sh) |
 | CLI through the management API | ❌ not yet — the CLI connects to the database directly |
 
 ## Requirements
@@ -196,7 +196,7 @@ has loaded the server's environment file, usually on the server's host.
 | `job backup` | Queue a backup of `--system` into `--repository`. Without `--device`, the partitions are taken from the system's inventory |
 | `job list`, `job get <jobId>` | Follow jobs: status, the attempt carrying it out, its last report |
 | `job cancel <jobId>` | Ask a job to stop. A running job stays `cancelling` until its agent confirms |
-| `restore create` | Register a restore job for `--backup-set` and print the values for [sh/aiha-init.sh](../sh/aiha-init.sh) |
+| `restore create` | Register a restore job for `--backup-set` and print the values for [rescue/aiha-init.sh](../rescue/aiha-init.sh) |
 | `restore get <restoreId\|recoveryId>` | Show a restore job, the step its rescue agent is on and how much it has restored |
 | `ha create` | Register an HA group of two enrolled systems |
 | `ha list`, `ha status <group>` | Show groups, their state and verdict with its reasons, and each node's latest report |
@@ -254,13 +254,18 @@ The system's agent picks the job up on its next long poll. Once it completes,
 
 ### Restoring
 
+A restore boots the new instance into a rescue image that you build once and
+keep in your own object storage;
+[rescue/README.md](../rescue/README.md) explains how.
+
 ```sh
 aiha-framework restore create --backup-set <backupSetId>
 ```
 
-This prints the values to fill into [sh/aiha-init.sh](../sh/aiha-init.sh): the
-recovery ID, the framework's address, the claim token (shown once) and how to
-verify the certificate. The script also names where to download the rescue
+This prints the values to fill into
+[rescue/aiha-init.sh](../rescue/aiha-init.sh): the recovery ID, the
+framework's address, the claim token (shown once) and how to verify the
+certificate. The script also names where to download the rescue
 image and `aiha-rescue` from. It is the user data of a new instance built from
 the same image as the source: it boots the instance into the rescue
 environment, where `aiha-rescue` claims the job, then formats the instance's

@@ -78,7 +78,7 @@ As of December 2026.
 | Area | State |
 | --- | --- |
 | Partition backup to an S3 repository (AWS or MinIO), as framework jobs | ✅ implemented |
-| Restore onto a new instance built from the same image, through a rescue environment | ✅ implemented — the instance is created by hand with [sh/aiha-init.sh](sh/aiha-init.sh), and a person confirms it booted |
+| Restore onto a new instance built from the same image, through a rescue environment | ✅ implemented — the instance is created by hand with [rescue/aiha-init.sh](rescue/aiha-init.sh), and a person confirms it booted |
 | Backup and restore history | ✅ implemented |
 | HA groups: registration, health checks, verdicts, events | ✅ implemented |
 | Replication setup and teardown, switchover, failover, resume, rejoin | ✅ implemented — tested on AWS, GCP and Azure |
@@ -164,7 +164,8 @@ pkg/
   aiops/            aiops-agent diagnosis and LLM client
   filelock/         file locks shared by concurrent backups
   logging/          zerolog setup
-sh/                 restore: instance init script, rescue environment setup, rescue autorun
+rescue/             restore: instance init script, rescue environment setup, rescue autorun,
+                    and how to build the rescue image (rescue/README.md)
 ```
 
 ## API documentation
