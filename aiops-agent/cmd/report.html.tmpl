@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HA 지원 에이전트 진단</title>
+<style>
+:root {
+  --bg: #f6f7f9; --surface: #ffffff; --surface-2: #f9fafb; --text: #1c2024; --muted: #60646c;
+  --border: #e0e1e6; --code-bg: #f0f1f3; --accent: #3e63dd;
+  --critical: #ce2c31; --critical-bg: #feebec; --warning: #cc4e00; --warning-bg: #fff1e7;
+  --caution: #946800; --caution-bg: #fff7c2; --info: #0d74ce; --info-bg: #e6f4fe;
+  --met: #18794e; --met-bg: #e6f6eb; --unmet: #ce2c31; --unmet-bg: #feebec;
+  --neutral: #60646c; --neutral-bg: #f0f0f3;
+  --rule: #3e63dd; --rule-bg: #edf2fe; --correlation: #8e4ec6; --correlation-bg: #f7edfe;
+  --ai: #0d8a7c; --ai-bg: #e0f8f3; --bar: #3e63dd;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #111113; --surface: #18191b; --surface-2: #1d1e21; --text: #edeef0; --muted: #b0b4ba;
+    --border: #2e3135; --code-bg: #232427; --accent: #9eb1ff;
+    --critical: #ff9592; --critical-bg: #3b1219; --warning: #ffa057; --warning-bg: #331e0b;
+    --caution: #f5e147; --caution-bg: #302008; --info: #70b8ff; --info-bg: #0d2847;
+    --met: #3dd68c; --met-bg: #132d21; --unmet: #ff9592; --unmet-bg: #3b1219;
+    --neutral: #b0b4ba; --neutral-bg: #232427;
+    --rule: #9eb1ff; --rule-bg: #182449; --correlation: #d19dff; --correlation-bg: #301c3b;
+    --ai: #0bd8b6; --ai-bg: #0d2d2a; --bar: #9eb1ff;
+  }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--bg); color: var(--text);
+  font: 15px/1.6 "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", system-ui, sans-serif;
+}
+main { max-width: 1040px; margin: 0 auto; padding: 32px 24px 48px; }
+code, .mono { font-family: ui-monospace, "SFMono-Regular", "Cascadia Mono", Consolas, monospace; font-size: 0.86em; }
+code { background: var(--code-bg); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
+h1 { font-size: 1.75rem; line-height: 1.3; margin: 4px 0 8px; }
+h2 { font-size: 1.15rem; margin: 40px 0 12px; }
+h3 { font-size: 1.05rem; margin: 0; }
+p { margin: 0 0 8px; }
+.eyebrow { color: var(--muted); font-size: 0.85rem; letter-spacing: 0.02em; margin: 0; }
+.lede { color: var(--muted); max-width: 70ch; }
+.meta { display: flex; flex-wrap: wrap; gap: 6px 20px; margin: 16px 0 0; padding: 0; color: var(--muted); font-size: 0.9rem; }
+.meta div { display: flex; gap: 6px; }
+.meta dt { margin: 0; }
+.meta dd { margin: 0; color: var(--text); }
+
+.flow { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 28px; }
+.step { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; position: relative; }
+.step + .step::before {
+  content: "→"; position: absolute; left: -12px; top: 50%; transform: translate(-50%, -50%);
+  color: var(--muted); font-size: 1.1rem;
+}
+.step .name { font-weight: 600; }
+.step .count { font-size: 1.6rem; font-weight: 700; line-height: 1.2; margin: 6px 0 2px; }
+.step .count small { font-size: 0.9rem; font-weight: 500; color: var(--muted); }
+.step .what { color: var(--muted); font-size: 0.85rem; }
+.step.rule { border-top: 3px solid var(--rule); }
+.step.correlation { border-top: 3px solid var(--correlation); }
+.step.ai { border-top: 3px solid var(--ai); }
+.flow-note { color: var(--muted); font-size: 0.88rem; margin-top: 10px; }
+
+.table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); }
+table { border-collapse: collapse; width: 100%; min-width: 680px; font-size: 0.92rem; }
+th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--border); vertical-align: top; }
+th { color: var(--muted); font-weight: 500; background: var(--surface-2); white-space: nowrap; }
+tr:last-child td { border-bottom: 0; }
+td a { color: var(--text); font-weight: 600; text-decoration: none; white-space: nowrap; }
+td a:hover { text-decoration: underline; }
+td.num { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.totals { color: var(--muted); font-size: 0.88rem; margin-top: 8px; }
+
+.badge, .chip {
+  display: inline-block; border-radius: 999px; padding: 1px 9px; font-size: 0.8rem; font-weight: 600;
+  white-space: nowrap; line-height: 1.6;
+}
+.layer-rule { color: var(--rule); background: var(--rule-bg); }
+.layer-correlation { color: var(--correlation); background: var(--correlation-bg); }
+.layer-ai { color: var(--ai); background: var(--ai-bg); }
+.layer-none { color: var(--neutral); background: var(--neutral-bg); }
+.sev-critical { color: var(--critical); background: var(--critical-bg); }
+.sev-warning { color: var(--warning); background: var(--warning-bg); }
+.sev-caution { color: var(--caution); background: var(--caution-bg); }
+.sev-info { color: var(--info); background: var(--info-bg); }
+.chip.met, .chip.passed { color: var(--met); background: var(--met-bg); }
+.chip.unmet, .chip.failed { color: var(--unmet); background: var(--unmet-bg); }
+.chip.unverifiable, .chip.skipped, .chip.plain { color: var(--neutral); background: var(--neutral-bg); }
+.chip.warn { color: var(--warning); background: var(--warning-bg); }
+.chip.mark { font-weight: 500; font-size: 0.74rem; color: var(--muted); background: var(--neutral-bg); }
+
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 20px 22px; margin-bottom: 16px; }
+.card-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
+.card-head .took { color: var(--muted); font-size: 0.88rem; margin-left: auto; }
+.incident { color: var(--muted); font-size: 0.88rem; margin: 8px 0 14px; }
+.facts { display: grid; grid-template-columns: 7.5rem 1fr; gap: 10px 16px; margin: 0; }
+.facts dt { color: var(--muted); font-size: 0.9rem; padding-top: 1px; }
+.facts dd { margin: 0; min-width: 0; }
+ul.plain, ol.causes { list-style: none; margin: 0; padding: 0; }
+ul.plain li { margin: 0 0 4px; }
+.ev .val { font-weight: 600; }
+.causes li { margin-bottom: 12px; }
+.cause-head { display: flex; gap: 10px; align-items: baseline; }
+.cause-head .rank { color: var(--muted); font-variant-numeric: tabular-nums; }
+.cause-head .label { font-weight: 600; }
+.cause-head .conf { margin-left: auto; font-variant-numeric: tabular-nums; font-weight: 600; }
+.bar { height: 6px; background: var(--neutral-bg); border-radius: 3px; margin: 4px 0 6px; overflow: hidden; }
+.bar span { display: block; height: 100%; background: var(--bar); border-radius: 3px; }
+.causes .ev { font-size: 0.86rem; color: var(--muted); }
+blockquote { margin: 0; padding: 8px 12px; border-left: 3px solid var(--ai); background: var(--surface-2); border-radius: 0 6px 6px 0; }
+.note { color: var(--muted); font-size: 0.82rem; margin: 6px 0 0; }
+.action { font-weight: 600; margin-right: 6px; }
+.pre li { display: flex; gap: 8px; align-items: baseline; }
+.pre .detail { color: var(--muted); font-size: 0.88rem; }
+.summary-warnings { margin-top: 8px; font-size: 0.88rem; }
+.block { display: block; padding: 8px 10px; white-space: pre-wrap; line-height: 1.5; }
+.checks { display: flex; flex-wrap: wrap; gap: 6px; }
+
+footer { color: var(--muted); font-size: 0.85rem; margin-top: 32px; border-top: 1px solid var(--border); padding-top: 16px; }
+footer ul { margin: 0; padding-left: 18px; }
+
+@media (max-width: 720px) {
+  main { padding: 24px 16px 40px; }
+  .flow { grid-template-columns: 1fr; }
+  .step + .step::before { content: "↓"; left: 50%; top: -12px; transform: translate(-50%, -50%); }
+  .facts { grid-template-columns: 1fr; gap: 2px; }
+  .facts dd { margin-bottom: 10px; }
+  .card { padding: 16px; }
+  .card-head .took { margin-left: 0; width: 100%; }
+}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <p class="eyebrow">컨셉 프로토타입</p>
+  <h1>HA 지원 에이전트 진단</h1>
+  <p class="lede">장애 시나리오 {{len .Items}}건을 규칙 판정 → 상관 판정 → AI 추론 순서로 진단했다. 앞 계층에서 확정되면 다음 계층으로 넘기지 않는다. 에이전트는 조치를 권고하고 사전 조건을 확인할 뿐, 아무것도 실행하지 않는다.</p>
+  <dl class="meta">
+    <div><dt>생성</dt><dd>{{.Generated}}</dd></div>
+    <div><dt>AI 추론 모델</dt><dd>{{if .Model}}{{.Model}}{{else}}꺼짐{{end}}</dd></div>
+    <div><dt>LLM 호출</dt><dd>{{.Flow.Calls}}회{{if .Flow.Calls}} · {{.Flow.LLM}}{{end}}</dd></div>
+  </dl>
+</header>
+
+<section class="flow" aria-label="계층별 확정">
+  <div class="step rule">
+    <div class="name">1 규칙 판정</div>
+    <div class="count">{{.Flow.Rule}}<small>건</small></div>
+    <div class="what">단일 조건 · 즉시 · 비용 없음 · 재현 가능</div>
+  </div>
+  <div class="step correlation">
+    <div class="name">2 상관 판정</div>
+    <div class="count">{{.Flow.Correlation}}<small>건</small></div>
+    <div class="what">여러 신호의 조합 · 같은 증상을 원인별로 가름</div>
+  </div>
+  <div class="step ai">
+    <div class="name">3 AI 추론</div>
+    <div class="count">{{.Flow.AI}}<small>건 · LLM {{.Flow.Calls}}회</small></div>
+    <div class="what">원인 범위 안의 순위 · 근거 인용 · 검증 뒤 채택</div>
+  </div>
+</section>
+{{if or .Flow.Undetermined .Flow.Healthy}}<p class="flow-note">{{if .Flow.Undetermined}}미확정 {{.Flow.Undetermined}}건{{end}}{{if and .Flow.Undetermined .Flow.Healthy}} · {{end}}{{if .Flow.Healthy}}이상 없음 {{.Flow.Healthy}}건{{end}}</p>{{end}}
+
+<h2>요약</h2>
+<div class="table-wrap">
+<table>
+  <thead><tr><th>시나리오</th><th>판정</th><th>LLM</th><th>소요</th><th>심각도</th><th>권고 조치</th></tr></thead>
+  <tbody>
+  {{range .Items}}
+  <tr>
+    <td><a href="#{{.Anchor}}">{{.Scenario}}</a></td>
+    {{if .Healthy}}
+    <td colspan="5">이상 없음</td>
+    {{else}}
+    <td><span class="badge layer-{{.LayerClass}}">{{.Layer}}</span></td>
+    <td class="num">{{.LLMCalls}}회</td>
+    <td class="num">{{.Took}}</td>
+    <td><span class="badge sev-{{.SeverityClass}}">{{.Severity}}</span></td>
+    <td>{{if .Brief}}{{.Brief}}{{else}}{{.AI}}{{end}}</td>
+    {{end}}
+  </tr>
+  {{end}}
+  </tbody>
+</table>
+</div>
+<p class="totals">{{.Totals}}</p>
+
+<h2>사건별 진단</h2>
+{{range .Items}}
+<article class="card" id="{{.Anchor}}">
+  <div class="card-head">
+    <h3>{{.Scenario}}</h3>
+    {{if .Healthy}}<span class="badge layer-none">이상 없음</span>{{else}}
+    <span class="badge layer-{{.LayerClass}}">{{.Layer}}</span>
+    <span class="badge sev-{{.SeverityClass}}">{{.Severity}}</span>
+    <span class="took">LLM {{.LLMCalls}}회 · {{.Took}}</span>{{end}}
+  </div>
+  {{if .Healthy}}
+  <p class="incident">{{.Group}} · 프레임워크 판정 ok, 사건을 만들지 않음</p>
+  {{else}}
+  <p class="incident">{{.Group}} · 사건 <code>{{.IncidentID}}</code> · 최초 감지 {{.DetectedAt}} · 증상 서명 <code>{{.Signature}}</code></p>
+  <dl class="facts">
+    {{if .Undetermined}}
+    <dt>판정</dt><dd>미확정 — {{.Undetermined}}</dd>
+    {{if .NearMisses}}<dt>가까운 항목</dt><dd><ul class="plain">{{range .NearMisses}}<li>{{.}}</li>{{end}}</ul></dd>{{end}}
+    <dt>심각도</dt><dd><span class="badge sev-{{.SeverityClass}}">{{.Severity}}</span> {{.Provisional}}</dd>
+    <dt>AI 추론</dt><dd>{{.AI}}</dd>
+    {{else}}
+    <dt>장애 유형</dt><dd>{{.Fault}}</dd>
+    {{if .Evidence}}<dt>근거</dt><dd><ul class="plain">{{range .Evidence}}{{template "evidence" .}}{{end}}</ul></dd>{{end}}
+    {{if .Causes}}
+    <dt>원인 후보</dt>
+    <dd><ol class="causes">{{range .Causes}}
+      <li>
+        <div class="cause-head"><span class="rank">{{.Rank}}</span><span class="label">{{.Label}}</span><span class="conf">{{.Confidence}}</span></div>
+        <div class="bar" role="img" aria-label="신뢰도 {{.Confidence}}"><span style="width: {{.Percent}}%"></span></div>
+        <ul class="plain">{{range .Evidence}}{{template "evidence" .}}{{end}}</ul>
+      </li>{{end}}
+    </ol></dd>
+    {{end}}
+    {{if .Summary}}<dt>설명</dt><dd><blockquote>{{.Summary}}</blockquote>
+      {{if .SummaryWarnings}}<ul class="plain pre summary-warnings">{{range .SummaryWarnings}}<li><span class="chip warn">요약 경고</span><span>{{.}}</span></li>{{end}}</ul>{{end}}
+      <p class="note">모델이 쓴 그대로다. 검증하지 않고 한자·가나 섞임과 범위 밖 조치 권고만 찾아 경고로 붙인다. 권고는 아래 조치 코드다.</p></dd>{{end}}
+    <dt>권고 조치</dt>
+    <dd><span class="action">{{.Action}}</span>{{if .Qualifier}}<span class="chip {{if .QualifierWarn}}warn{{else}}plain{{end}}">{{.Qualifier}}</span>{{end}}</dd>
+    {{if .Preconditions}}
+    <dt>사전 조건</dt>
+    <dd><ul class="plain pre">{{range .Preconditions}}
+      <li><span class="chip {{.StatusClass}}">{{.Status}}</span><span>{{.Label}}{{if .Detail}} <span class="detail">— {{.Detail}}</span>{{end}}</span></li>{{end}}
+    </ul></dd>
+    {{end}}
+    {{if .ExecPath}}<dt>실행 경로</dt><dd><code class="block">{{.ExecPath}}</code><p class="note">운영자가 승인한 뒤 실행한다. 에이전트는 실행하지 않는다.</p></dd>{{end}}
+    {{end}}
+    {{if .Validation}}<dt>검증</dt><dd><div class="checks">{{range .Validation}}<span class="chip {{.Class}}">{{.Name}} {{.Result}}</span>{{end}}</div></dd>{{end}}
+    {{if .Inference}}<dt>추론</dt><dd class="mono">{{.Inference}}</dd>{{end}}
+  </dl>
+  {{end}}
+</article>
+{{end}}
+
+<footer>
+  <ul>
+    <li>입력은 북향 API 응답 형태의 시나리오 파일이다. "프로토타입 입력" 표시는 지금의 헬스 보고가 수집하지 않는 값이다.</li>
+    <li>AI 추론의 원인 후보와 근거는 입력과 대조해 검증을 통과한 것만 채택한다. 검증에 실패하거나 시간 제한을 넘기면 규칙·상관 결과와 잠정 심각도가 남는다.</li>
+    <li>근거 항목과 LLM 입력에는 주소, 디스크, 자격증명이 들어가지 않는다.</li>
+  </ul>
+</footer>
+</main>
+</body>
+</html>
+{{define "evidence"}}<li class="ev"><code>{{.ID}}</code> = <span class="val">{{.Value}}</span>{{range .Marks}} <span class="chip mark">{{.}}</span>{{end}}</li>{{end}}

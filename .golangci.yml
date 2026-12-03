@@ -1,0 +1,13 @@
+version: "2"
+
+linters:
+  exclusions:
+    presets:
+      # Drops errcheck reports for the idiomatic unchecked calls: Close, Flush,
+      # os.Remove(All), fmt.*print* and os.(Un)Setenv.
+      #
+      # The preset drops every unchecked Close, including the Close of a file or
+      # stream that was written to, whose error can mean the data never reached
+      # storage. Lint no longer catches that case, so code review has to make
+      # sure such a Close is checked on the success path.
+      - std-error-handling

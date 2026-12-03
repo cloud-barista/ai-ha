@@ -1,0 +1,48 @@
+{
+  "name": "S1 split-brain",
+  "description": "Both nodes are Primary and the replication link is StandAlone on both sides: the standby was promoted by hand while the primary still ran. The framework holds the group in error. The rule layer confirms it at once; nothing is to be done automatically.",
+  "at": "2026-12-02T03:00:00Z",
+  "group": {
+    "groupId": "6a7b8c9d0e1f2a3b",
+    "name": "inference-ha",
+    "state": "error",
+    "verdict": "error",
+    "reasons": [
+      { "code": "both_primary", "severity": "error", "message": "Both nodes are Primary: their data may have diverged" },
+      { "code": "link_down_persistent", "severity": "error", "message": "Replication has been disconnected (StandAlone) for 1m40s" },
+      { "code": "standby_service_running", "severity": "attention", "node": "standby", "message": "ai-service.service is active on the standby, where it must be stopped" }
+    ],
+    "primary": {
+      "systemId": "1a2b3c4d5e6f7081",
+      "role": "primary",
+      "disk": "/dev/disk/by-id/nvme-Amazon_Elastic_Block_Store_vol0123",
+      "reportedAt": "2026-12-02T02:59:50Z",
+      "serviceUp": true,
+      "portOpen": true,
+      "healthCode": 200,
+      "healthLatencyMs": 35,
+      "gpusSeen": 1,
+      "replication": { "role": "Primary", "peerRole": "Unknown", "connection": "StandAlone", "disk": "UpToDate", "peerDisk": "DUnknown" }
+    },
+    "standby": {
+      "systemId": "2b3c4d5e6f708192",
+      "role": "standby",
+      "disk": "/dev/disk/by-id/nvme-Amazon_Elastic_Block_Store_vol0456",
+      "reportedAt": "2026-12-02T02:59:45Z",
+      "serviceUp": true,
+      "portOpen": true,
+      "healthCode": 200,
+      "healthLatencyMs": 41,
+      "gpusSeen": 1,
+      "replication": { "role": "Primary", "peerRole": "Unknown", "connection": "StandAlone", "disk": "UpToDate", "peerDisk": "DUnknown" }
+    },
+    "resource": { "name": "aiha-r0", "device": "/dev/drbd0", "mountPoint": "/data", "port": 7789 },
+    "service": { "unit": "ai-service.service", "port": 8000, "healthPath": "/healthz", "expectedGpus": 1, "maxHealthLatencyMs": 1000 },
+    "serviceAddress": "10.0.1.20:8000",
+    "createdAt": "2026-11-20T01:00:00Z"
+  },
+  "events": [
+    { "seq": 41, "groupId": "6a7b8c9d0e1f2a3b", "kind": "verdict_changed", "from": "ok", "to": "error", "reason": "Both nodes are Primary: their data may have diverged", "at": "2026-12-02T02:58:20Z" },
+    { "seq": 42, "groupId": "6a7b8c9d0e1f2a3b", "kind": "state_changed", "from": "protected", "to": "error", "at": "2026-12-02T02:58:20Z" }
+  ]
+}

@@ -1,0 +1,48 @@
+{
+  "name": "S4 API 오류·지연",
+  "description": "The primary's health API answers 503 while its unit is active, its port open, its GPU seen and replication healthy. No rule or correlation entry covers this, so it goes to AI inference. The observations (GPU memory use, uptime, restarts) are not in today's health reports: they are prototype-only input.",
+  "at": "2026-12-02T03:00:00Z",
+  "group": {
+    "groupId": "6a7b8c9d0e1f2a3b",
+    "name": "inference-ha",
+    "state": "protected",
+    "verdict": "error",
+    "reasons": [
+      { "code": "primary_health_failed", "severity": "error", "node": "primary", "message": "The health API on the primary answered 503" }
+    ],
+    "primary": {
+      "systemId": "1a2b3c4d5e6f7081",
+      "role": "primary",
+      "disk": "/dev/disk/by-id/nvme-Amazon_Elastic_Block_Store_vol0123",
+      "reportedAt": "2026-12-02T02:59:55Z",
+      "serviceUp": true,
+      "portOpen": true,
+      "healthCode": 503,
+      "healthLatencyMs": 18,
+      "gpusSeen": 1,
+      "replication": { "role": "Primary", "peerRole": "Secondary", "connection": "Connected", "disk": "UpToDate", "peerDisk": "UpToDate", "outOfSyncBytes": 0 }
+    },
+    "standby": {
+      "systemId": "2b3c4d5e6f708192",
+      "role": "standby",
+      "disk": "/dev/disk/by-id/nvme-Amazon_Elastic_Block_Store_vol0456",
+      "reportedAt": "2026-12-02T02:59:50Z",
+      "serviceUp": false,
+      "portOpen": false,
+      "gpusSeen": 1,
+      "replication": { "role": "Secondary", "peerRole": "Primary", "connection": "Connected", "disk": "UpToDate", "peerDisk": "UpToDate", "outOfSyncBytes": 0 }
+    },
+    "resource": { "name": "aiha-r0", "device": "/dev/drbd0", "mountPoint": "/data", "port": 7789 },
+    "service": { "unit": "ai-service.service", "port": 8000, "healthPath": "/healthz", "expectedGpus": 1, "maxHealthLatencyMs": 1000 },
+    "serviceAddress": "10.0.1.20:8000",
+    "createdAt": "2026-11-20T01:00:00Z"
+  },
+  "events": [
+    { "seq": 71, "groupId": "6a7b8c9d0e1f2a3b", "kind": "verdict_changed", "from": "ok", "to": "error", "reason": "The health API on the primary answered 503", "at": "2026-12-02T02:59:00Z" }
+  ],
+  "observations": [
+    { "id": "primary.gpu.memory_used_pct", "value": "98", "collectedAt": "2026-12-02T02:59:55Z" },
+    { "id": "primary.service.uptime_s", "value": "259200", "collectedAt": "2026-12-02T02:59:55Z" },
+    { "id": "primary.service.restarts_1h", "value": "0", "collectedAt": "2026-12-02T02:59:55Z" }
+  ]
+}
