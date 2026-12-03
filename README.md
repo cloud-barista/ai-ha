@@ -96,7 +96,9 @@ The prototype covers one fixed scenario rather than every configuration.
   is on, and the DRBD kernel module is an unsigned DKMS build.
 - **Backup and restore**: one disk without LVM, with ext4, xfs or vfat
   filesystems. A set is restored onto an instance built from the same image as
-  the one it was taken from.
+  the one it was taken from. The restore boots that instance into SystemRescue
+  (tested with 13.02), which runs from memory, so the instance needs at least
+  2 GB of it; see [rescue/README.md](rescue/README.md).
 - **Redundancy**: two instances of the same size in one region and virtual
   network of one cloud, each with one new, empty data disk; DRBD 9 from LINBIT
   (`drbd-dkms`, `drbd-utils`); one systemd service, optionally with an HTTP
