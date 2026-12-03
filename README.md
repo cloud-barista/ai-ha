@@ -78,7 +78,7 @@ As of December 2026.
 | Area | State |
 | --- | --- |
 | Partition backup to an S3 repository (AWS or MinIO), as framework jobs | ✅ implemented |
-| Restore onto a new instance built from the same image, through a rescue environment | ✅ implemented — the instance is created by hand with [sh/aiha-init.sh](sh/aiha-init.sh), and a person confirms it booted |
+| Restore onto a new instance built from the same image, through a rescue environment | ✅ implemented — the instance is created by hand with [rescue/aiha-init.sh](rescue/aiha-init.sh), and a person confirms it booted |
 | Backup and restore history | ✅ implemented |
 | HA groups: registration, health checks, verdicts, events | ✅ implemented |
 | Replication setup and teardown, switchover, failover, resume, rejoin | ✅ implemented — tested on AWS, GCP and Azure |
@@ -96,7 +96,9 @@ The prototype covers one fixed scenario rather than every configuration.
   is on, and the DRBD kernel module is an unsigned DKMS build.
 - **Backup and restore**: one disk without LVM, with ext4, xfs or vfat
   filesystems. A set is restored onto an instance built from the same image as
-  the one it was taken from.
+  the one it was taken from. The restore boots that instance into SystemRescue
+  (tested with 13.02), which runs from memory, so the instance needs at least
+  2 GB of it; see [rescue/README.md](rescue/README.md).
 - **Redundancy**: two instances of the same size in one region and virtual
   network of one cloud, each with one new, empty data disk; DRBD 9 from LINBIT
   (`drbd-dkms`, `drbd-utils`); one systemd service, optionally with an HTTP
@@ -164,7 +166,8 @@ pkg/
   aiops/            aiops-agent diagnosis and LLM client
   filelock/         file locks shared by concurrent backups
   logging/          zerolog setup
-sh/                 restore: instance init script, rescue environment setup, rescue autorun
+rescue/             restore: instance init script, rescue environment setup, rescue autorun,
+                    and how to build the rescue image (rescue/README.md)
 ```
 
 ## API documentation

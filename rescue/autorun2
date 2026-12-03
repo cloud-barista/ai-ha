@@ -2,7 +2,7 @@
 # SystemRescue autorun script for AI-HA restores. It is part of the rescue
 # image: put it in sysres.tar as autorun/autorun2 (mode 0755). It is the same
 # for every restore — what differs per instance, the agent and recovery.env,
-# sh/aiha-init.sh installs under /autorun/aiha/.
+# rescue/aiha-init.sh installs under /autorun/aiha/.
 #
 # copytoram brings /autorun into RAM, so nothing here touches the disk being
 # restored. The agent is copied into RAM before it runs, in case the boot

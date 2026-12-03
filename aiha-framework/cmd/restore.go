@@ -24,7 +24,7 @@ var restoreCreateCmd = &cobra.Command{
 	Use:   "create",
 	Short: "Register a restore job and print the values for the instance init script",
 	Long: `Register a restore job for a backup set and print the variables to set in
-sh/aiha-init.sh. How the rescue agent verifies the framework certificate
+rescue/aiha-init.sh. How the rescue agent verifies the framework certificate
 follows AIHA_FRAMEWORK_CERT_PIN. The claim token is shown only here; the database keeps its
 hash.
 
@@ -63,7 +63,7 @@ set's manifest.`,
 		log.Info().Str("restoreId", created.RestoreID).Str("recoveryId", created.RecoveryID).
 			Time("claimExpiresAt", created.ClaimExpiresAt).Msg("Restore job created")
 
-		fmt.Printf("# sh/aiha-init.sh values for restore %s (first claim before %s)\n",
+		fmt.Printf("# rescue/aiha-init.sh values for restore %s (first claim before %s)\n",
 			created.RestoreID, created.ClaimExpiresAt.Format(time.RFC3339))
 		fmt.Printf("AIHA_RECOVERY_ID='%s'\n", created.RecoveryID)
 		fmt.Printf("AIHA_FRAMEWORK_URL='%s'\n", publicURL)

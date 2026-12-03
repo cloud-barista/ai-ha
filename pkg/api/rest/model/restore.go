@@ -96,8 +96,8 @@ type RestoreAcceptedResp struct {
 }
 
 // RescueAccess is what a rescue instance is started with: the variables of
-// sh/aiha-init.sh. The claim token is a secret, and the framework keeps only
-// its hash.
+// rescue/aiha-init.sh. The claim token is a secret, and the framework keeps
+// only its hash.
 type RescueAccess struct {
 	RecoveryID string          `json:"recoveryId" example:"1a2b3c4d5e6f7081"`
 	ClaimToken string          `json:"claimToken" example:"<claim-token>"`

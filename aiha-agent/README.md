@@ -144,7 +144,8 @@ export AIHA_BACKUP_COMPRESSION=zstd
 ```
 
 Claim a restore job from inside the rescue environment and restore it.
-SystemRescue runs this automatically through `/autorun/autorun2`; run it by
+SystemRescue runs this automatically through `/autorun/autorun2`, part of the
+rescue image that [rescue/README.md](../rescue/README.md) describes. Run it by
 hand with the same flags when investigating:
 
 ```bash
